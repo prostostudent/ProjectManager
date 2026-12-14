@@ -10,6 +10,7 @@
 | 3 | Identity: вхід, реєстрація, ролі, адмін-панель | `src/ProjectManager.Web` | [docs/LR3.md](docs/LR3.md) |
 | 4 | SignalR: чат проєкту лише для його учасників | `src/ProjectManager.Web` | [docs/LR4.md](docs/LR4.md) |
 | 5 | Web API, Repository, Swagger | `src/ProjectManager.Api` | [docs/LR5.md](docs/LR5.md) |
+| 6 | Мікросервіси + API Gateway (YARP) | `microservices/` | [docs/LR6.md](docs/LR6.md) |
 
 ## Вимоги
 
@@ -28,6 +29,12 @@ Web API (ЛР5), Swagger UI на http://localhost:5280/swagger:
 
 ```powershell
 dotnet run --project src/ProjectManager.Api --launch-profile http
+```
+
+Мікросервіси (ЛР6): три сервіси та шлюз в окремих вікнах, Swagger шлюзу на http://localhost:5100/swagger:
+
+```powershell
+.\run-microservices.ps1
 ```
 
 Під час першого запуску застосовуються міграції та додаються демонстраційні дані.
