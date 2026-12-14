@@ -1,0 +1,40 @@
+@model ProjectAssignment
+@{
+    ViewData["Title"] = "Нове призначення";
+    var returnUrl = ViewBag.ReturnUrl as string;
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-person-plus text-primary"></i> Призначення співробітника до проєкту</h1>
+    <a href="@(string.IsNullOrEmpty(returnUrl) ? Url.Action("Index") : returnUrl)" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Назад</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="ProjectId" class="form-label"></label>
+                    <select asp-for="ProjectId" class="form-select" asp-items="ViewBag.Projects">
+                        <option value="">— оберіть проєкт —</option>
+                    </select>
+                    <span asp-validation-for="ProjectId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="EmployeeId" class="form-label"></label>
+                    <select asp-for="EmployeeId" class="form-select" asp-items="ViewBag.Employees">
+                        <option value="">— оберіть співробітника —</option>
+                    </select>
+                    <span asp-validation-for="EmployeeId" class="text-danger"></span>
+                </div>
+                <partial name="_AssignmentFields" model="Model" />
+            </div>
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Призначити</button>
+                <a href="@(string.IsNullOrEmpty(returnUrl) ? Url.Action("Index") : returnUrl)" class="btn btn-outline-secondary">Скасувати</a>
+            </div>
+        </form>
+    </div>
+</div>

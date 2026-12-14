@@ -1,0 +1,91 @@
+@model Employee
+@{
+    ViewData["Title"] = Model.FullName;
+    var activeLoad = Model.Assignments.Where(a => a.Project!.Status == ProjectStatus.InProgress).Sum(a => a.AllocationPercent);
+    var returnUrl = Url.Action("Details", new { id = Model.Id });
+}
+
+<div class="page-header">
+    <div class="d-flex align-items-center gap-3">
+        <span class="avatar avatar-lg">@UiHelpers.Initials(Model.FirstName, Model.LastName)</span>
+        <div>
+            <h1>@Model.FullName</h1>
+            <div class="text-muted">@Model.Position · @Model.Department.GetDisplayName()</div>
+        </div>
+        @if (!Model.IsActive)
+        {
+            <span class="badge text-bg-secondary">звільнений</span>
+        }
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary"><i class="bi bi-pencil"></i> Редагувати</a>
+        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger"><i class="bi bi-trash"></i> Видалити</a>
+        <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> До списку</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-person-vcard"></i> Профіль</div>
+            <div class="card-body">
+                <dl class="row details mb-0">
+                    <dt class="col-5">@Html.DisplayNameFor(m => m.Email)</dt>
+                    <dd class="col-7"><a href="mailto:@Model.Email">@Model.Email</a></dd>
+                    <dt class="col-5">@Html.DisplayNameFor(m => m.Phone)</dt>
+                    <dd class="col-7">@(Model.Phone ?? "—")</dd>
+                    <dt class="col-5">@Html.DisplayNameFor(m => m.HireDate)</dt>
+                    <dd class="col-7">@Model.HireDate.ToString("dd.MM.yyyy")</dd>
+                    <dt class="col-5">Завантаженість</dt>
+                    <dd class="col-7">
+                        <span class="@(activeLoad > 100 ? "text-danger fw-semibold" : "")">@activeLoad%</span>
+                        <div class="progress workload mt-1">
+                            <div class="progress-bar @UiHelpers.WorkloadClass(activeLoad)" style="width:@Math.Min(activeLoad, 100)%"></div>
+                        </div>
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-folder2-open"></i> Проєкти співробітника (@Model.Assignments.Count)</span>
+                @if (Model.IsActive)
+                {
+                    <a asp-controller="Assignments" asp-action="Create" asp-route-employeeId="@Model.Id" asp-route-returnUrl="@returnUrl"
+                       class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg"></i> Призначити до проєкту</a>
+                }
+            </div>
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead>
+                        <tr><th>Проєкт</th><th>Роль</th><th>Статус</th><th>З</th><th>%</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var a in Model.Assignments.OrderBy(a => a.Project!.Name))
+                        {
+                            <tr>
+                                <td><a asp-controller="Projects" asp-action="Details" asp-route-id="@a.ProjectId">@a.Project!.Name</a></td>
+                                <td>@a.Role</td>
+                                <td><span class="badge @a.Project!.Status.BadgeClass()">@a.Project!.Status.GetDisplayName()</span></td>
+                                <td>@a.AssignedDate.ToString("dd.MM.yyyy")</td>
+                                <td>@a.AllocationPercent</td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-controller="Assignments" asp-action="Edit" asp-route-employeeId="@a.EmployeeId" asp-route-projectId="@a.ProjectId"
+                                       asp-route-returnUrl="@returnUrl" class="btn btn-sm btn-outline-primary" title="Змінити"><i class="bi bi-pencil"></i></a>
+                                    <a asp-controller="Assignments" asp-action="Delete" asp-route-employeeId="@a.EmployeeId" asp-route-projectId="@a.ProjectId"
+                                       asp-route-returnUrl="@returnUrl" class="btn btn-sm btn-outline-danger" title="Зняти з проєкту"><i class="bi bi-x-lg"></i></a>
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.Assignments.Any())
+                        {
+                            <tr><td colspan="6" class="text-center text-muted py-3">Співробітник ще не призначений до жодного проєкту.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

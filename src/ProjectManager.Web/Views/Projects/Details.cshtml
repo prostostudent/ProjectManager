@@ -1,0 +1,120 @@
+@model Project
+@{
+    ViewData["Title"] = Model.Name;
+    var returnUrl = Url.Action("Details", new { id = Model.Id });
+    var available = ViewBag.AvailableEmployees as Microsoft.AspNetCore.Mvc.Rendering.SelectList;
+    var totalAllocation = Model.Assignments.Sum(a => a.AllocationPercent);
+}
+
+<div class="page-header">
+    <div>
+        <h1>@Model.Name</h1>
+        <div class="mt-1 d-flex gap-2">
+            <span class="badge @Model.Status.BadgeClass()">@Model.Status.GetDisplayName()</span>
+            <span class="badge @Model.Priority.BadgeClass()">Пріоритет: @Model.Priority.GetDisplayName()</span>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary"><i class="bi bi-pencil"></i> Редагувати</a>
+        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger"><i class="bi bi-trash"></i> Видалити</a>
+        <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> До списку</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-info-circle"></i> Інформація</div>
+            <div class="card-body">
+                <p class="mb-3">@(string.IsNullOrWhiteSpace(Model.Description) ? "Опис відсутній." : Model.Description)</p>
+                <dl class="row details mb-0">
+                    <dt class="col-6">@Html.DisplayNameFor(m => m.StartDate)</dt>
+                    <dd class="col-6">@Model.StartDate.ToString("dd.MM.yyyy")</dd>
+                    <dt class="col-6">@Html.DisplayNameFor(m => m.EndDate)</dt>
+                    <dd class="col-6">@(Model.EndDate?.ToString("dd.MM.yyyy") ?? "—")</dd>
+                    <dt class="col-6">@Html.DisplayNameFor(m => m.Budget)</dt>
+                    <dd class="col-6">@Model.Budget.ToString("N2")</dd>
+                    <dt class="col-6">Учасників</dt>
+                    <dd class="col-6">@Model.Assignments.Count</dd>
+                    <dt class="col-6">Сумарна зайнятість</dt>
+                    <dd class="col-6">@(totalAllocation / 100.0) FTE</dd>
+                </dl>
+            </div>
+        </div>
+
+        @if (available is not null && available.Any())
+        {
+            <div class="card">
+                <div class="card-header"><i class="bi bi-person-plus"></i> Швидке призначення</div>
+                <div class="card-body">
+                    <form asp-controller="Assignments" asp-action="Create" method="post">
+                        <input type="hidden" name="ProjectId" value="@Model.Id" />
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <input type="hidden" name="AssignedDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        <div class="mb-2">
+                            <label class="form-label small" for="qa-employee">Співробітник</label>
+                            <select id="qa-employee" name="EmployeeId" class="form-select" asp-items="available" required></select>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-8">
+                                <label class="form-label small" for="qa-role">Роль</label>
+                                <input id="qa-role" name="Role" class="form-control" placeholder="Розробник" required maxlength="60" />
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label small" for="qa-alloc">%</label>
+                                <input id="qa-alloc" name="AllocationPercent" type="number" min="1" max="100" value="100" class="form-control" required />
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-plus-lg"></i> Додати до команди</button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-people"></i> Команда проєкту (@Model.Assignments.Count)</span>
+                <a asp-controller="Assignments" asp-action="Create" asp-route-projectId="@Model.Id" asp-route-returnUrl="@returnUrl"
+                   class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg"></i> Призначити</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead>
+                        <tr><th>Співробітник</th><th>Роль</th><th>Призначений</th><th>Зайнятість</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var a in Model.Assignments.OrderBy(a => a.Employee!.LastName))
+                        {
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="avatar">@UiHelpers.Initials(a.Employee!.FirstName, a.Employee.LastName)</span>
+                                        <div>
+                                            <a asp-controller="Employees" asp-action="Details" asp-route-id="@a.EmployeeId" class="text-decoration-none">@a.Employee.FullName</a>
+                                            <div class="small text-muted">@a.Employee.Position</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>@a.Role</td>
+                                <td>@a.AssignedDate.ToString("dd.MM.yyyy")</td>
+                                <td>@a.AllocationPercent%</td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-controller="Assignments" asp-action="Edit" asp-route-employeeId="@a.EmployeeId" asp-route-projectId="@a.ProjectId"
+                                       asp-route-returnUrl="@returnUrl" class="btn btn-sm btn-outline-primary" title="Змінити"><i class="bi bi-pencil"></i></a>
+                                    <a asp-controller="Assignments" asp-action="Delete" asp-route-employeeId="@a.EmployeeId" asp-route-projectId="@a.ProjectId"
+                                       asp-route-returnUrl="@returnUrl" class="btn btn-sm btn-outline-danger" title="Зняти з проєкту"><i class="bi bi-x-lg"></i></a>
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.Assignments.Any())
+                        {
+                            <tr><td colspan="5" class="text-center text-muted py-3">До проєкту ще нікого не призначено.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

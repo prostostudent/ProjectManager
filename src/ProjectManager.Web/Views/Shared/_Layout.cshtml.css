@@ -1,0 +1,5 @@
+﻿/* Стилі, ізольовані для _Layout.cshtml */
+a.navbar-brand {
+  white-space: nowrap;
+  color: #fff;
+}

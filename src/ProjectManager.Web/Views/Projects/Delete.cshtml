@@ -1,0 +1,35 @@
+@model Project
+@{
+    ViewData["Title"] = "Видалення проєкту";
+}
+
+<div class="page-header">
+    <h1 class="text-danger"><i class="bi bi-trash"></i> Видалення проєкту</h1>
+</div>
+
+<div class="card border-danger">
+    <div class="card-body">
+        <p class="fs-5">Ви дійсно бажаєте видалити проєкт <strong>@Model.Name</strong>?</p>
+        @if (Model.Assignments.Any())
+        {
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle"></i>
+                Буде також видалено призначення співробітників (@Model.Assignments.Count):
+                @string.Join(", ", Model.Assignments.Select(a => a.Employee!.FullName)).
+            </div>
+        }
+        <dl class="row details">
+            <dt class="col-sm-3">Статус</dt>
+            <dd class="col-sm-9"><span class="badge @Model.Status.BadgeClass()">@Model.Status.GetDisplayName()</span></dd>
+            <dt class="col-sm-3">Терміни</dt>
+            <dd class="col-sm-9">@Model.StartDate.ToString("dd.MM.yyyy") — @(Model.EndDate?.ToString("dd.MM.yyyy") ?? "—")</dd>
+            <dt class="col-sm-3">Бюджет</dt>
+            <dd class="col-sm-9">@Model.Budget.ToString("N2") грн</dd>
+        </dl>
+        <form asp-action="Delete" method="post" class="d-flex gap-2">
+            <input type="hidden" asp-for="Id" />
+            <button type="submit" class="btn btn-danger"><i class="bi bi-trash"></i> Так, видалити</button>
+            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Скасувати</a>
+        </form>
+    </div>
+</div>

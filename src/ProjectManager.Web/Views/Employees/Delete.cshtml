@@ -1,0 +1,35 @@
+@model Employee
+@{
+    ViewData["Title"] = "Видалення співробітника";
+}
+
+<div class="page-header">
+    <h1 class="text-danger"><i class="bi bi-trash"></i> Видалення співробітника</h1>
+</div>
+
+<div class="card border-danger">
+    <div class="card-body">
+        <p class="fs-5">Ви дійсно бажаєте видалити співробітника <strong>@Model.FullName</strong> (@Model.Email)?</p>
+        @if (Model.Assignments.Any())
+        {
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle"></i>
+                Разом зі співробітником буде знято його призначення до проєктів (@Model.Assignments.Count):
+                @string.Join(", ", Model.Assignments.Select(a => a.Project!.Name)).
+            </div>
+        }
+        <dl class="row details">
+            <dt class="col-sm-3">Посада</dt>
+            <dd class="col-sm-9">@Model.Position</dd>
+            <dt class="col-sm-3">Відділ</dt>
+            <dd class="col-sm-9">@Model.Department.GetDisplayName()</dd>
+            <dt class="col-sm-3">Дата прийому</dt>
+            <dd class="col-sm-9">@Model.HireDate.ToString("dd.MM.yyyy")</dd>
+        </dl>
+        <form asp-action="Delete" method="post" class="d-flex gap-2">
+            <input type="hidden" asp-for="Id" />
+            <button type="submit" class="btn btn-danger"><i class="bi bi-trash"></i> Так, видалити</button>
+            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Скасувати</a>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,108 @@
+@model ProjectIndexViewModel
+@{
+    ViewData["Title"] = "Проєкти";
+    string SortLink(string asc, string desc) => Model.Sort == asc ? desc : asc;
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-folder2-open text-primary"></i> Проєкти <span class="badge text-bg-light border fs-6">@Model.Projects.Count</span></h1>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Новий проєкт</a>
+</div>
+
+<form method="get" class="card card-body mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small text-muted" for="search">Пошук</label>
+            <input type="search" id="search" name="search" value="@Model.Search" class="form-control" placeholder="Назва або опис" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted" for="status">Статус</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">Усі статуси</option>
+                @foreach (var s in Enum.GetValues<ProjectStatus>())
+                {
+                    <option value="@s" selected="@(Model.Status == s)">@s.GetDisplayName()</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted" for="priority">Пріоритет</label>
+            <select id="priority" name="priority" class="form-select">
+                <option value="">Будь-який</option>
+                @foreach (var p in Enum.GetValues<ProjectPriority>())
+                {
+                    <option value="@p" selected="@(Model.Priority == p)">@p.GetDisplayName()</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <input type="hidden" name="sort" value="@Model.Sort" />
+            <button type="submit" class="btn btn-outline-primary flex-grow-1"><i class="bi bi-funnel"></i> Знайти</button>
+            <a asp-action="Index" class="btn btn-outline-secondary" title="Скинути"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>
+                        <a class="text-reset text-decoration-none" asp-action="Index" asp-route-sort="@SortLink("name", "name_desc")"
+                           asp-route-search="@Model.Search" asp-route-status="@Model.Status" asp-route-priority="@Model.Priority">
+                            Проєкт <i class="bi bi-arrow-down-up"></i>
+                        </a>
+                    </th>
+                    <th>Статус</th>
+                    <th>Пріоритет</th>
+                    <th>
+                        <a class="text-reset text-decoration-none" asp-action="Index" asp-route-sort="@SortLink("start", "")"
+                           asp-route-search="@Model.Search" asp-route-status="@Model.Status" asp-route-priority="@Model.Priority">
+                            Терміни <i class="bi bi-arrow-down-up"></i>
+                        </a>
+                    </th>
+                    <th class="text-end">
+                        <a class="text-reset text-decoration-none" asp-action="Index" asp-route-sort="@SortLink("budget_desc", "budget")"
+                           asp-route-search="@Model.Search" asp-route-status="@Model.Status" asp-route-priority="@Model.Priority">
+                            Бюджет, грн <i class="bi bi-arrow-down-up"></i>
+                        </a>
+                    </th>
+                    <th class="text-center">Команда</th>
+                    <th class="text-end">Дії</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model.Projects)
+                {
+                    <tr>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@p.Id" class="fw-semibold text-decoration-none">@p.Name</a>
+                            @if (!string.IsNullOrEmpty(p.Description))
+                            {
+                                <div class="small text-muted text-truncate" style="max-width: 360px">@p.Description</div>
+                            }
+                        </td>
+                        <td><span class="badge @p.Status.BadgeClass()">@p.Status.GetDisplayName()</span></td>
+                        <td><span class="badge @p.Priority.BadgeClass()">@p.Priority.GetDisplayName()</span></td>
+                        <td class="small text-nowrap">
+                            @p.StartDate.ToString("dd.MM.yyyy")<br />
+                            <span class="text-muted">до @(p.EndDate?.ToString("dd.MM.yyyy") ?? "—")</span>
+                        </td>
+                        <td class="text-end">@p.Budget.ToString("N0")</td>
+                        <td class="text-center"><span class="badge rounded-pill text-bg-light border"><i class="bi bi-people"></i> @p.Assignments.Count</span></td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-outline-secondary" title="Деталі"><i class="bi bi-eye"></i></a>
+                            <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary" title="Редагувати"><i class="bi bi-pencil"></i></a>
+                            <a asp-action="Delete" asp-route-id="@p.Id" class="btn btn-sm btn-outline-danger" title="Видалити"><i class="bi bi-trash"></i></a>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Projects.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">Проєктів не знайдено.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,32 @@
+@model ProjectAssignment
+@{
+    ViewData["Title"] = "Зняття з проєкту";
+    var returnUrl = ViewBag.ReturnUrl as string;
+}
+
+<div class="page-header">
+    <h1 class="text-danger"><i class="bi bi-person-dash"></i> Зняття співробітника з проєкту</h1>
+</div>
+
+<div class="card border-danger">
+    <div class="card-body">
+        <p class="fs-5">
+            Зняти <strong>@Model.Employee?.FullName</strong> з проєкту <strong>@Model.Project?.Name</strong>?
+        </p>
+        <dl class="row details">
+            <dt class="col-sm-3">Роль</dt>
+            <dd class="col-sm-9">@Model.Role</dd>
+            <dt class="col-sm-3">Дата призначення</dt>
+            <dd class="col-sm-9">@Model.AssignedDate.ToString("dd.MM.yyyy")</dd>
+            <dt class="col-sm-3">Зайнятість</dt>
+            <dd class="col-sm-9">@Model.AllocationPercent%</dd>
+        </dl>
+        <form asp-action="Delete" method="post" class="d-flex gap-2">
+            <input type="hidden" name="employeeId" value="@Model.EmployeeId" />
+            <input type="hidden" name="projectId" value="@Model.ProjectId" />
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <button type="submit" class="btn btn-danger"><i class="bi bi-x-lg"></i> Так, зняти з проєкту</button>
+            <a href="@(string.IsNullOrEmpty(returnUrl) ? Url.Action("Index") : returnUrl)" class="btn btn-outline-secondary">Скасувати</a>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,21 @@
+@model Project
+@{
+    ViewData["Title"] = "Новий проєкт";
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-folder-plus text-primary"></i> Новий проєкт</h1>
+    <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> До списку</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            <partial name="_ProjectForm" model="Model" />
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Створити</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Скасувати</a>
+            </div>
+        </form>
+    </div>
+</div>

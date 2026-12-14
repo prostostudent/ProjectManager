@@ -1,0 +1,27 @@
+@model ProjectAssignment
+
+<div class="col-md-6">
+    <label asp-for="Role" class="form-label"></label>
+    <input asp-for="Role" class="form-control" list="roleSuggestions" placeholder="Наприклад, Backend розробник" />
+    <datalist id="roleSuggestions">
+        <option value="Менеджер проєкту"></option>
+        <option value="Технічний лідер"></option>
+        <option value="Backend розробник"></option>
+        <option value="Frontend розробник"></option>
+        <option value="Тестувальник"></option>
+        <option value="Дизайнер"></option>
+        <option value="Бізнес-аналітик"></option>
+        <option value="DevOps інженер"></option>
+    </datalist>
+    <span asp-validation-for="Role" class="text-danger"></span>
+</div>
+<div class="col-md-3">
+    <label asp-for="AssignedDate" class="form-label"></label>
+    <input asp-for="AssignedDate" class="form-control" />
+    <span asp-validation-for="AssignedDate" class="text-danger"></span>
+</div>
+<div class="col-md-3">
+    <label asp-for="AllocationPercent" class="form-label"></label>
+    <input asp-for="AllocationPercent" type="number" min="1" max="100" class="form-control" />
+    <span asp-validation-for="AllocationPercent" class="text-danger"></span>
+</div>

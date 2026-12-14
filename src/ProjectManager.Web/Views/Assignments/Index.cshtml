@@ -1,0 +1,76 @@
+@model AssignmentIndexViewModel
+@{
+    ViewData["Title"] = "Призначення";
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-diagram-3 text-primary"></i> Призначення співробітників <span class="badge text-bg-light border fs-6">@Model.Assignments.Count</span></h1>
+    <a asp-action="Create" asp-route-returnUrl="@returnUrl" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Нове призначення</a>
+</div>
+
+<form method="get" class="card card-body mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small text-muted" for="projectId">Проєкт</label>
+            <select id="projectId" name="projectId" class="form-select" asp-items="ViewBag.Projects">
+                <option value="">Усі проєкти</option>
+            </select>
+        </div>
+        <div class="col-md-5">
+            <label class="form-label small text-muted" for="employeeId">Співробітник</label>
+            <select id="employeeId" name="employeeId" class="form-select" asp-items="ViewBag.Employees">
+                <option value="">Усі співробітники</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-outline-primary flex-grow-1"><i class="bi bi-funnel"></i> Фільтр</button>
+            <a asp-action="Index" class="btn btn-outline-secondary" title="Скинути"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Проєкт</th>
+                    <th>Співробітник</th>
+                    <th>Роль</th>
+                    <th>Дата призначення</th>
+                    <th>Зайнятість</th>
+                    <th class="text-end">Дії</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var a in Model.Assignments)
+                {
+                    <tr>
+                        <td>
+                            <a asp-controller="Projects" asp-action="Details" asp-route-id="@a.ProjectId" class="text-decoration-none">@a.Project!.Name</a>
+                            <div><span class="badge @a.Project!.Status.BadgeClass()">@a.Project!.Status.GetDisplayName()</span></div>
+                        </td>
+                        <td>
+                            <a asp-controller="Employees" asp-action="Details" asp-route-id="@a.EmployeeId" class="text-decoration-none">@a.Employee!.FullName</a>
+                            <div class="small text-muted">@a.Employee!.Position</div>
+                        </td>
+                        <td>@a.Role</td>
+                        <td>@a.AssignedDate.ToString("dd.MM.yyyy")</td>
+                        <td>@a.AllocationPercent%</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Edit" asp-route-employeeId="@a.EmployeeId" asp-route-projectId="@a.ProjectId" asp-route-returnUrl="@returnUrl"
+                               class="btn btn-sm btn-outline-primary" title="Редагувати"><i class="bi bi-pencil"></i></a>
+                            <a asp-action="Delete" asp-route-employeeId="@a.EmployeeId" asp-route-projectId="@a.ProjectId" asp-route-returnUrl="@returnUrl"
+                               class="btn btn-sm btn-outline-danger" title="Видалити"><i class="bi bi-trash"></i></a>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Assignments.Any())
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">Призначень не знайдено.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

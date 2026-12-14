@@ -1,0 +1,124 @@
+@model EmployeeIndexViewModel
+@{
+    ViewData["Title"] = "Співробітники";
+    string SortLink(string asc, string desc) => Model.Sort == asc ? desc : asc;
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-people text-primary"></i> Співробітники <span class="badge text-bg-light border fs-6">@Model.Rows.Count</span></h1>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-person-plus"></i> Додати співробітника</a>
+</div>
+
+<form method="get" class="card card-body mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small text-muted" for="search">Пошук</label>
+            <input type="search" id="search" name="search" value="@Model.Search" class="form-control" placeholder="ПІБ, email або посада" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted" for="department">Відділ</label>
+            <select id="department" name="department" class="form-select">
+                <option value="">Усі відділи</option>
+                @foreach (var d in Enum.GetValues<Department>())
+                {
+                    <option value="@d" selected="@(Model.Department == d)">@d.GetDisplayName()</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted" for="active">Статус</label>
+            <select id="active" name="active" class="form-select">
+                <option value="">Усі</option>
+                <option value="true" selected="@(Model.Active == true)">Працюють</option>
+                <option value="false" selected="@(Model.Active == false)">Звільнені</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <input type="hidden" name="sort" value="@Model.Sort" />
+            <button type="submit" class="btn btn-outline-primary flex-grow-1"><i class="bi bi-funnel"></i> Знайти</button>
+            <a asp-action="Index" class="btn btn-outline-secondary" title="Скинути"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>
+                        <a class="text-reset text-decoration-none" asp-action="Index" asp-route-sort="@SortLink("name", "name_desc")"
+                           asp-route-search="@Model.Search" asp-route-department="@Model.Department" asp-route-active="@Model.Active">
+                            Співробітник <i class="bi bi-arrow-down-up"></i>
+                        </a>
+                    </th>
+                    <th>Посада / відділ</th>
+                    <th>Контакти</th>
+                    <th>
+                        <a class="text-reset text-decoration-none" asp-action="Index" asp-route-sort="@SortLink("hire", "hire_desc")"
+                           asp-route-search="@Model.Search" asp-route-department="@Model.Department" asp-route-active="@Model.Active">
+                            Прийнятий <i class="bi bi-arrow-down-up"></i>
+                        </a>
+                    </th>
+                    <th>
+                        <a class="text-reset text-decoration-none" asp-action="Index" asp-route-sort="@SortLink("load_desc", "load")"
+                           asp-route-search="@Model.Search" asp-route-department="@Model.Department" asp-route-active="@Model.Active">
+                            Завантаженість <i class="bi bi-arrow-down-up"></i>
+                        </a>
+                    </th>
+                    <th class="text-end">Дії</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    var e = row.Employee;
+                    <tr class="@(e.IsActive ? "" : "text-muted")">
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="avatar">@UiHelpers.Initials(e.FirstName, e.LastName)</span>
+                                <div>
+                                    <a asp-action="Details" asp-route-id="@e.Id" class="fw-semibold text-decoration-none">@e.FullName</a>
+                                    @if (!e.IsActive)
+                                    {
+                                        <span class="badge text-bg-secondary ms-1">звільнений</span>
+                                    }
+                                    <div class="small text-muted">проєктів: @row.ProjectsCount</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div>@e.Position</div>
+                            <div class="small text-muted">@e.Department.GetDisplayName()</div>
+                        </td>
+                        <td class="small">
+                            <div><i class="bi bi-envelope"></i> @e.Email</div>
+                            @if (!string.IsNullOrEmpty(e.Phone))
+                            {
+                                <div><i class="bi bi-telephone"></i> @e.Phone</div>
+                            }
+                        </td>
+                        <td>@e.HireDate.ToString("dd.MM.yyyy")</td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="progress workload flex-grow-1" title="Сумарна завантаженість у проєктах «В роботі»">
+                                    <div class="progress-bar @UiHelpers.WorkloadClass(row.ActiveWorkload)" style="width:@Math.Min(row.ActiveWorkload, 100)%"></div>
+                                </div>
+                                <span class="small @(row.ActiveWorkload > 100 ? "text-danger fw-semibold" : "")">@row.ActiveWorkload%</span>
+                            </div>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Details" asp-route-id="@e.Id" class="btn btn-sm btn-outline-secondary" title="Деталі"><i class="bi bi-eye"></i></a>
+                            <a asp-action="Edit" asp-route-id="@e.Id" class="btn btn-sm btn-outline-primary" title="Редагувати"><i class="bi bi-pencil"></i></a>
+                            <a asp-action="Delete" asp-route-id="@e.Id" class="btn btn-sm btn-outline-danger" title="Видалити"><i class="bi bi-trash"></i></a>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Rows.Any())
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">Співробітників не знайдено.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
