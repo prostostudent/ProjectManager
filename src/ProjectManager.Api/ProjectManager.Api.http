@@ -1,0 +1,70 @@
+# Приклади запитів до ProjectManager API (ЛР5).
+# Visual Studio / VS Code (REST Client): «Send Request» над кожним запитом.
+@host = http://localhost:5280
+
+### Список співробітників (фільтри: search, department, isActive)
+GET {{host}}/api/employees?search=ко&isActive=true
+Accept: application/json
+
+### Співробітник з проєктами
+GET {{host}}/api/employees/1
+
+### Створення співробітника → 201 Created + Location
+POST {{host}}/api/employees
+Content-Type: application/json
+
+{
+  "firstName": "Іван",
+  "lastName": "Петренко",
+  "email": "ivan.petrenko@pm.local",
+  "phone": "+380501112233",
+  "position": "Middle .NET розробник",
+  "department": "Development",
+  "hireDate": "2025-09-01",
+  "isActive": true
+}
+
+### Помилки валідації → 400 ValidationProblemDetails
+POST {{host}}/api/employees
+Content-Type: application/json
+
+{ "firstName": "І", "lastName": "", "email": "bad", "phone": "123" }
+
+### Список проєктів у XML (content negotiation)
+GET {{host}}/api/projects?status=InProgress
+Accept: application/xml
+
+### Проєкт з командою
+GET {{host}}/api/projects/1
+
+### Створення проєкту
+POST {{host}}/api/projects
+Content-Type: application/json
+
+{
+  "name": "Чат-бот підтримки",
+  "description": "Бот для відповідей на типові запитання клієнтів.",
+  "startDate": "2026-12-01",
+  "endDate": "2027-06-30",
+  "status": "Planned",
+  "priority": "Medium",
+  "budget": 250000
+}
+
+### Команда проєкту
+GET {{host}}/api/projects/1/assignments
+
+### Призначення співробітника до проєкту → 201 / 409 (повторно)
+POST {{host}}/api/projects/4/assignments
+Content-Type: application/json
+
+{ "employeeId": 2, "role": "Консультант", "allocationPercent": 20 }
+
+### Зміна призначення → 204
+PUT {{host}}/api/projects/4/assignments/2
+Content-Type: application/json
+
+{ "role": "Технічний консультант", "assignedDate": "2026-12-14", "allocationPercent": 30 }
+
+### Зняття з проєкту → 204 / 404
+DELETE {{host}}/api/projects/4/assignments/2
