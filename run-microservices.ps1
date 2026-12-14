@@ -1,5 +1,6 @@
-# ЛР6. Запуск усіх мікросервісів і API Gateway, кожен в окремому вікні PowerShell.
-#   .\run-microservices.ps1
+﻿# ЛР6. Запуск усіх мікросервісів і API Gateway, кожен в окремому вікні PowerShell.
+#   powershell -ExecutionPolicy Bypass -File .\run-microservices.ps1
+# Файл збережено в UTF-8 з BOM, щоб Windows PowerShell 5.1 правильно читав кирилицю.
 # Після запуску відкрийте http://localhost:5100/swagger (шлюз). Щоб зупинити сервіс, закрийте його вікно.
 
 $ErrorActionPreference = 'Stop'

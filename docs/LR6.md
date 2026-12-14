@@ -4,10 +4,11 @@
 Перед ними стоїть API Gateway: це єдина зовнішня точка доступу.
 
 ```powershell
-.\run-microservices.ps1
+powershell -ExecutionPolicy Bypass -File .\run-microservices.ps1
 ```
 
-Скрипт збирає рішення і запускає чотири процеси в окремих вікнах. Після запуску:
+Скрипт збирає рішення і запускає чотири процеси в окремих вікнах. Параметр `-ExecutionPolicy Bypass`
+дозволяє запуск скрипта лише для цього процесу, системне налаштування не змінюється. Після запуску:
 
 * Swagger шлюзу: http://localhost:5100/swagger (у списку «Select a definition» є всі три сервіси);
 * стан сервісів: http://localhost:5100/health.

@@ -34,8 +34,12 @@ dotnet run --project src/ProjectManager.Api --launch-profile http
 Мікросервіси (ЛР6): три сервіси та шлюз в окремих вікнах, Swagger шлюзу на http://localhost:5100/swagger:
 
 ```powershell
-.\run-microservices.ps1
+powershell -ExecutionPolicy Bypass -File .\run-microservices.ps1
 ```
+
+`-ExecutionPolicy Bypass` потрібен, бо Windows PowerShell за замовчуванням забороняє запуск скриптів;
+дозвіл діє лише для цього запуску. Щоб зупинити все, закрийте вікна сервісів або виконайте
+`Get-Process ProjectManager.* | Stop-Process -Force`.
 
 Під час першого запуску застосовуються міграції та додаються демонстраційні дані.
 
