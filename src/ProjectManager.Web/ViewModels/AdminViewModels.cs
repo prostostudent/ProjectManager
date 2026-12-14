@@ -45,6 +45,10 @@ public class AdminCreateUserViewModel
 
     [Display(Name = "Ролі")]
     public List<string> SelectedRoles { get; set; } = [];
+
+    /// <summary>ЛР4: співробітник, якому належить обліковий запис (дає доступ до чатів його проєктів).</summary>
+    [Display(Name = "Співробітник")]
+    public int? EmployeeId { get; set; }
 }
 
 public class AdminEditUserViewModel
@@ -63,6 +67,10 @@ public class AdminEditUserViewModel
 
     [Display(Name = "Ролі")]
     public List<string> SelectedRoles { get; set; } = [];
+
+    /// <summary>ЛР4: співробітник, якому належить обліковий запис (дає доступ до чатів його проєктів).</summary>
+    [Display(Name = "Співробітник")]
+    public int? EmployeeId { get; set; }
 }
 
 public class AdminResetPasswordViewModel

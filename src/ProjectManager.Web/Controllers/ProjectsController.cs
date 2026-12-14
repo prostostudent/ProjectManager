@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -16,11 +17,15 @@ public class ProjectsController : Controller
 {
     private readonly AppDbContext _context;
     private readonly IFormDraftService _drafts;
+    private readonly IProjectChatService _chat;
+    private readonly ChatFileStorage _chatFiles;
 
-    public ProjectsController(AppDbContext context, IFormDraftService drafts)
+    public ProjectsController(AppDbContext context, IFormDraftService drafts, IProjectChatService chat, ChatFileStorage chatFiles)
     {
         _context = context;
         _drafts = drafts;
+        _chat = chat;
+        _chatFiles = chatFiles;
     }
 
     // GET: /Projects?search=..&status=..&priority=..&sort=..
@@ -86,6 +91,10 @@ public class ProjectsController : Controller
             .ToListAsync();
         ViewBag.AvailableEmployees = new SelectList(
             available.Select(e => new { e.Id, Name = $"{e.FullName} — {e.Position}" }), "Id", "Name");
+
+        // ЛР4: кнопка «Чат проєкту» лише для учасників проєкту.
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        ViewBag.IsChatMember = userId is not null && await _chat.IsMemberAsync(project.Id, userId);
 
         return View(project);
     }
@@ -235,8 +244,9 @@ public class ProjectsController : Controller
         var project = await _context.Projects.FindAsync(id);
         if (project is not null)
         {
-            _context.Projects.Remove(project); // призначення видаляються каскадно
+            _context.Projects.Remove(project); // призначення та повідомлення чату видаляються каскадно
             await _context.SaveChangesAsync();
+            _chatFiles.DeleteProjectFiles(id); // ЛР4: вкладення чату на диску
             _drafts.Remove(DraftKeys.ProjectEdit(id));
             TempData["Success"] = $"Проєкт «{project.Name}» видалено.";
         }

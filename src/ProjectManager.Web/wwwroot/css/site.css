@@ -60,3 +60,35 @@ dl.details dt { color: #6c757d; font-weight: 500; }
 
 .field-validation-error { font-size: .85rem; }
 .input-validation-error { border-color: #dc3545 !important; }
+
+/* ---------- ЛР4: чат проєкту ---------- */
+.avatar-sm { width: 30px; height: 30px; font-size: .7rem; }
+
+.chat-card { height: calc(100vh - 230px); min-height: 460px; display: flex; flex-direction: column; }
+.chat-messages { flex: 1 1 auto; overflow-y: auto; padding: 1rem; background: #f8f9fc; }
+.chat-empty { color: #6c757d; text-align: center; margin-top: 3rem; }
+
+.chat-day { text-align: center; margin: .75rem 0; }
+.chat-day span { background: #e9edf5; color: #5b6475; border-radius: 1rem; padding: .15rem .75rem; font-size: .75rem; }
+
+.chat-msg { display: flex; gap: .5rem; margin-bottom: .75rem; max-width: 80%; }
+.chat-msg.mine { margin-left: auto; flex-direction: row-reverse; }
+.chat-bubble { background: #fff; border-radius: .75rem; padding: .45rem .75rem; box-shadow: 0 1px 2px rgba(16, 24, 40, .08); min-width: 120px; }
+.chat-msg.mine .chat-bubble { background: #dfe9fb; }
+.chat-msg.private .chat-bubble { background: #fff7e0; border: 1px dashed #e0b84a; }
+.chat-meta { font-size: .75rem; color: #6c757d; display: flex; gap: .5rem; align-items: baseline; flex-wrap: wrap; }
+.chat-meta strong { color: #1f3b73; font-size: .8rem; }
+.chat-text { white-space: pre-wrap; word-break: break-word; margin-top: .15rem; }
+.chat-image { display: block; max-width: 280px; max-height: 220px; border-radius: .5rem; margin-top: .35rem; }
+.chat-file { display: inline-flex; align-items: center; gap: .4rem; margin-top: .35rem; padding: .35rem .6rem; border-radius: .5rem;
+  background: #f1f4f9; text-decoration: none; color: #1f3b73; max-width: 100%; }
+.chat-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.chat-typing { min-height: 1.4rem; font-size: .8rem; color: #6c757d; padding: 0 1rem; }
+.chat-input textarea { resize: none; }
+.chat-attachment-chip { font-size: .8rem; }
+
+.chat-members .list-group-item { cursor: pointer; }
+.chat-members .list-group-item.active-recipient { background: #fff7e0; }
+.presence-dot { width: 9px; height: 9px; border-radius: 50%; background: #c3c9d4; display: inline-block; flex-shrink: 0; }
+.presence-dot.online { background: #2fb344; }

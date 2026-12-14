@@ -35,6 +35,12 @@
                         <li class="nav-item">
                             <a class="nav-link" asp-controller="Assignments" asp-action="Index"><i class="bi bi-diagram-3"></i> Призначення</a>
                         </li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Chat" asp-action="Index"><i class="bi bi-chat-dots"></i> Чати</a>
+                            </li>
+                        }
                     </ul>
                     <ul class="navbar-nav">
                         @await Component.InvokeAsync("SessionDrafts")

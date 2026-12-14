@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using ProjectManager.Web.Data;
+using ProjectManager.Web.Hubs;
 using ProjectManager.Web.Infrastructure;
 using ProjectManager.Web.Models;
 using ProjectManager.Web.Services;
@@ -85,6 +86,19 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Policies.CanDelete, p => p.RequireRole(AppRoles.Admin, AppRoles.Manager))
     .AddPolicy(Policies.AdminOnly, p => p.RequireRole(AppRoles.Admin));
 
+// ---------- ЛР4: SignalR — чати проєктів у реальному часі ----------
+builder.Services.AddSignalR(options =>
+{
+    options.EnableDetailedErrors = builder.Environment.IsDevelopment();
+    options.KeepAliveInterval = TimeSpan.FromSeconds(15);   // ping від сервера
+    options.ClientTimeoutInterval = TimeSpan.FromSeconds(30);
+    options.MaximumReceiveMessageSize = 32 * 1024;          // текстові повідомлення; файли — через HTTP POST
+});
+builder.Services.AddScoped<IProjectChatService, ProjectChatService>();
+builder.Services.AddScoped<ProjectChatNotifier>();
+builder.Services.AddSingleton<ChatPresenceTracker>();
+builder.Services.AddSingleton<ChatFileStorage>();
+
 var app = builder.Build();
 
 // ---------- Культура: українські дати, але десятковий роздільник «.» (для коректного зв'язування input type=number) ----------
@@ -129,5 +143,7 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+
+app.MapHub<ProjectChatHub>(ProjectChatHub.Route); // ЛР4: /hubs/project-chat
 
 app.Run();

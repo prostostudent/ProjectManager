@@ -1,9 +1,12 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using ProjectManager.Web.Data;
 using ProjectManager.Web.Infrastructure;
 using ProjectManager.Web.Models;
+using ProjectManager.Web.Services;
 using ProjectManager.Web.ViewModels;
 
 namespace ProjectManager.Web.Controllers;
@@ -17,11 +20,16 @@ public class AdminController : Controller
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly AppDbContext _db;
+    private readonly ProjectChatNotifier _chatNotifier;
 
-    public AdminController(UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager)
+    public AdminController(UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager,
+        AppDbContext db, ProjectChatNotifier chatNotifier)
     {
         _userManager = userManager;
         _roleManager = roleManager;
+        _db = db;
+        _chatNotifier = chatNotifier;
     }
 
     // GET: /Admin?search=..&role=..
@@ -29,6 +37,8 @@ public class AdminController : Controller
     {
         var users = await _userManager.Users.OrderBy(u => u.FullName).AsNoTracking().ToListAsync();
         var currentId = _userManager.GetUserId(User);
+        var employeeNames = await _db.Employees.AsNoTracking()
+            .ToDictionaryAsync(e => e.Id, e => e.LastName + " " + e.FirstName);
 
         var rows = new List<AdminUserRow>();
         foreach (var u in users)
@@ -41,7 +51,9 @@ public class AdminController : Controller
                 Roles = await _userManager.GetRolesAsync(u),
                 RegisteredAt = u.RegisteredAt,
                 IsLockedOut = u.LockoutEnd.HasValue && u.LockoutEnd > DateTimeOffset.UtcNow,
-                IsCurrentUser = u.Id == currentId
+                IsCurrentUser = u.Id == currentId,
+                EmployeeId = u.EmployeeId,
+                EmployeeName = u.EmployeeId is int eid ? employeeNames.GetValueOrDefault(eid) : null
             });
         }
 
@@ -71,6 +83,7 @@ public class AdminController : Controller
     public async Task<IActionResult> Create()
     {
         await FillRolesAsync();
+        await FillEmployeesAsync(null);
         return View(new AdminCreateUserViewModel { SelectedRoles = [AppRoles.User] });
     }
 
@@ -79,6 +92,8 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(AdminCreateUserViewModel model)
     {
+        await ValidateEmployeeLinkAsync(model.EmployeeId, userId: null);
+
         if (ModelState.IsValid)
         {
             var user = new ApplicationUser
@@ -86,7 +101,8 @@ public class AdminController : Controller
                 UserName = model.Email.Trim(),
                 Email = model.Email.Trim(),
                 EmailConfirmed = true,
-                FullName = model.FullName.Trim()
+                FullName = model.FullName.Trim(),
+                EmployeeId = model.EmployeeId
             };
             var result = await _userManager.CreateAsync(user, model.Password);
             if (result.Succeeded)
@@ -101,6 +117,7 @@ public class AdminController : Controller
         }
 
         await FillRolesAsync();
+        await FillEmployeesAsync(null);
         return View(model);
     }
 
@@ -111,12 +128,14 @@ public class AdminController : Controller
         if (user is null) return NotFound();
 
         await FillRolesAsync();
+        await FillEmployeesAsync(user.Id);
         return View(new AdminEditUserViewModel
         {
             Id = user.Id,
             FullName = user.FullName,
             Email = user.Email ?? string.Empty,
-            SelectedRoles = (await _userManager.GetRolesAsync(user)).ToList()
+            SelectedRoles = (await _userManager.GetRolesAsync(user)).ToList(),
+            EmployeeId = user.EmployeeId
         });
     }
 
@@ -140,8 +159,12 @@ public class AdminController : Controller
                 ModelState.AddModelError(string.Empty, "У системі має залишитися хоча б один адміністратор.");
         }
 
+        await ValidateEmployeeLinkAsync(model.EmployeeId, user.Id);
+
         if (ModelState.IsValid)
         {
+            var employeeChanged = user.EmployeeId != model.EmployeeId;
+            user.EmployeeId = model.EmployeeId;
             user.FullName = model.FullName.Trim();
             var email = model.Email.Trim();
             if (!string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase))
@@ -155,6 +178,8 @@ public class AdminController : Controller
             {
                 await _userManager.RemoveFromRolesAsync(user, currentRoles.Except(newRoles));
                 await _userManager.AddToRolesAsync(user, newRoles.Except(currentRoles));
+                if (employeeChanged)
+                    await _chatNotifier.RefreshAccessAsync(user.Id); // ЛР4: закрити чати, до яких більше немає доступу
 
                 TempData["Success"] = $"Дані користувача {user.Email} оновлено.";
                 return RedirectToAction(nameof(Index));
@@ -163,6 +188,7 @@ public class AdminController : Controller
         }
 
         await FillRolesAsync();
+        await FillEmployeesAsync(user.Id);
         return View(model);
     }
 
@@ -216,7 +242,10 @@ public class AdminController : Controller
         await _userManager.SetLockoutEnabledAsync(user, true);
         await _userManager.SetLockoutEndDateAsync(user, locked ? null : DateTimeOffset.MaxValue);
         if (!locked)
+        {
             await _userManager.UpdateSecurityStampAsync(user); // завершити активні сеанси користувача
+            await _chatNotifier.RefreshAccessAsync(user.Id);   // ЛР4: від'єднати від чатів проєктів
+        }
 
         TempData["Success"] = locked ? $"Користувача {user.Email} розблоковано." : $"Користувача {user.Email} заблоковано.";
         return RedirectToAction(nameof(Index));
@@ -253,7 +282,13 @@ public class AdminController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        // ЛР4: приватні листування користувача видаляються, загальні повідомлення лишаються з його іменем.
+        await _db.ChatMessages
+            .Where(m => m.RecipientId == user.Id || (m.SenderId == user.Id && m.RecipientId != null))
+            .ExecuteDeleteAsync();
+
         var result = await _userManager.DeleteAsync(user);
+        if (result.Succeeded) await _chatNotifier.RefreshAccessAsync(user.Id);
         TempData[result.Succeeded ? "Success" : "Error"] = result.Succeeded
             ? $"Користувача {user.Email} видалено."
             : string.Join(" ", result.Errors.Select(e => e.Description));
@@ -311,6 +346,34 @@ public class AdminController : Controller
             TempData["Success"] = $"Роль «{name}» видалено.";
         }
         return RedirectToAction(nameof(Roles));
+    }
+
+    /// <summary>ЛР4: співробітники без облікового запису (+ поточний співробітник редагованого користувача).</summary>
+    private async Task FillEmployeesAsync(string? userId)
+    {
+        var linked = await _userManager.Users
+            .Where(u => u.EmployeeId != null && u.Id != userId)
+            .Select(u => u.EmployeeId!.Value)
+            .ToListAsync();
+
+        ViewBag.Employees = (await _db.Employees
+                .Where(e => !linked.Contains(e.Id))
+                .OrderBy(e => e.LastName).ThenBy(e => e.FirstName)
+                .AsNoTracking()
+                .ToListAsync())
+            .Select(e => new SelectListItem(
+                $"{e.FullName} — {e.Position}{(e.IsActive ? "" : " (не працює)")}", e.Id.ToString()))
+            .ToList();
+    }
+
+    private async Task ValidateEmployeeLinkAsync(int? employeeId, string? userId)
+    {
+        if (employeeId is null) return;
+
+        if (!await _db.Employees.AnyAsync(e => e.Id == employeeId))
+            ModelState.AddModelError(nameof(AdminEditUserViewModel.EmployeeId), "Співробітника не знайдено.");
+        else if (await _userManager.Users.AnyAsync(u => u.EmployeeId == employeeId && u.Id != userId))
+            ModelState.AddModelError(nameof(AdminEditUserViewModel.EmployeeId), "Цей співробітник уже пов'язаний з іншим обліковим записом.");
     }
 
     private async Task FillRolesAsync() =>

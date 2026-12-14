@@ -10,4 +10,12 @@ public class ApplicationUser : IdentityUser
 
     /// <summary>Дата реєстрації в системі.</summary>
     public DateTime RegisteredAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>
+    /// ЛР4: співробітник, якому належить обліковий запис (зв'язок один-до-одного, встановлює адміністратор).
+    /// Через нього визначається участь користувача в проєктах, а отже й доступ до чатів проєктів.
+    /// </summary>
+    public int? EmployeeId { get; set; }
+
+    public Employee? Employee { get; set; }
 }

@@ -54,6 +54,7 @@
                 <tr>
                     <th>Користувач</th>
                     <th>Ролі</th>
+                    <th>Співробітник</th>
                     <th>Зареєстровано</th>
                     <th>Статус</th>
                     <th class="text-end">Дії</th>
@@ -81,6 +82,16 @@
                             @if (!u.Roles.Any())
                             {
                                 <span class="text-muted small">—</span>
+                            }
+                        </td>
+                        <td class="small">
+                            @if (u.EmployeeId is not null)
+                            {
+                                <a asp-controller="Employees" asp-action="Details" asp-route-id="@u.EmployeeId" class="text-decoration-none">@u.EmployeeName</a>
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
                             }
                         </td>
                         <td class="small">@u.RegisteredAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
@@ -112,7 +123,7 @@
                 }
                 @if (!Model.Users.Any())
                 {
-                    <tr><td colspan="5" class="text-center text-muted py-4">Користувачів не знайдено.</td></tr>
+                    <tr><td colspan="6" class="text-center text-muted py-4">Користувачів не знайдено.</td></tr>
                 }
             </tbody>
         </table>

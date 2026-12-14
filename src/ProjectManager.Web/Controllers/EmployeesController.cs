@@ -15,11 +15,16 @@ public class EmployeesController : Controller
 {
     private readonly AppDbContext _context;
     private readonly IFormDraftService _drafts;
+    private readonly IProjectChatService _chat;
+    private readonly ProjectChatNotifier _chatNotifier;
 
-    public EmployeesController(AppDbContext context, IFormDraftService drafts)
+    public EmployeesController(AppDbContext context, IFormDraftService drafts,
+        IProjectChatService chat, ProjectChatNotifier chatNotifier)
     {
         _context = context;
         _drafts = drafts;
+        _chat = chat;
+        _chatNotifier = chatNotifier;
     }
 
     // GET: /Employees?search=..&department=..&active=..&sort=..
@@ -164,6 +169,7 @@ public class EmployeesController : Controller
         _context.Entry(entity).CurrentValues.SetValues(employee);
         await _context.SaveChangesAsync();
         _drafts.Remove(DraftKeys.EmployeeEdit(id)); // очищення сесії після запису
+        await _chatNotifier.RefreshAccessForEmployeeAsync(id); // ЛР4: звільнений співробітник втрачає доступ до чатів
 
         TempData["Success"] = $"Дані співробітника «{entity.FullName}» записано в БД.";
         return RedirectToAction(nameof(Details), new { id });
@@ -251,8 +257,10 @@ public class EmployeesController : Controller
         var employee = await _context.Employees.FindAsync(id);
         if (employee is not null)
         {
+            var userId = await _chat.GetUserIdForEmployeeAsync(id); // ЛР4: обліковий запис до видалення зв'язку
             _context.Employees.Remove(employee); // призначення видаляються каскадно
             await _context.SaveChangesAsync();
+            await _chatNotifier.RefreshAccessAsync(userId);
             _drafts.Remove(DraftKeys.EmployeeEdit(id));
             TempData["Success"] = $"Співробітника «{employee.FullName}» видалено.";
         }

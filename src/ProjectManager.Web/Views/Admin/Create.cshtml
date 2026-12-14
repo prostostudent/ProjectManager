@@ -26,6 +26,9 @@
                     <input asp-for="Password" class="form-control" autocomplete="new-password" />
                     <span asp-validation-for="Password" class="text-danger"></span>
                 </div>
+                <div class="col-md-6">
+                    <partial name="_EmployeeSelect" model="Model.EmployeeId" />
+                </div>
                 <div class="col-12">
                     <label class="form-label">Ролі</label>
                     <partial name="_RoleCheckboxes" model="Model.SelectedRoles" />

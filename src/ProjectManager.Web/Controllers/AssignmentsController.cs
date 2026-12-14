@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using ProjectManager.Web.Data;
 using ProjectManager.Web.Infrastructure;
 using ProjectManager.Web.Models;
+using ProjectManager.Web.Services;
 using ProjectManager.Web.ViewModels;
 
 namespace ProjectManager.Web.Controllers;
@@ -17,10 +18,12 @@ namespace ProjectManager.Web.Controllers;
 public class AssignmentsController : Controller
 {
     private readonly AppDbContext _context;
+    private readonly ProjectChatNotifier _chatNotifier;
 
-    public AssignmentsController(AppDbContext context)
+    public AssignmentsController(AppDbContext context, ProjectChatNotifier chatNotifier)
     {
         _context = context;
+        _chatNotifier = chatNotifier;
     }
 
     // GET: /Assignments?projectId=..&employeeId=..
@@ -139,6 +142,7 @@ public class AssignmentsController : Controller
         {
             _context.ProjectAssignments.Remove(entity);
             await _context.SaveChangesAsync();
+            await _chatNotifier.RefreshAccessForEmployeeAsync(employeeId); // ЛР4: закрити чат проєкту, якщо він відкритий
             TempData["Success"] = "Співробітника знято з проєкту.";
         }
 
