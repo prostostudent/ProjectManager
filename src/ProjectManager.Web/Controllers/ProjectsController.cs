@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +11,7 @@ using ProjectManager.Web.ViewModels;
 namespace ProjectManager.Web.Controllers;
 
 /// <summary>CRUD-операції над проєктами та перегляд команди проєкту.</summary>
+[Authorize(Policy = Policies.CanEdit)] // ЛР3: вносити та редагувати дані можуть лише автентифіковані користувачі
 public class ProjectsController : Controller
 {
     private readonly AppDbContext _context;
@@ -22,6 +24,7 @@ public class ProjectsController : Controller
     }
 
     // GET: /Projects?search=..&status=..&priority=..&sort=..
+    [AllowAnonymous]
     public async Task<IActionResult> Index(string? search, ProjectStatus? status, ProjectPriority? priority, string? sort)
     {
         var query = _context.Projects
@@ -62,6 +65,7 @@ public class ProjectsController : Controller
     }
 
     // GET: /Projects/Details/5
+    [AllowAnonymous]
     public async Task<IActionResult> Details(int? id)
     {
         if (id is null) return NotFound();
@@ -209,6 +213,7 @@ public class ProjectsController : Controller
             $"Редагування: {project.Name}", Url.Action(nameof(Edit), new { id = project.Id })!, isModified: true);
 
     // GET: /Projects/Delete/5
+    [Authorize(Policy = Policies.CanDelete)]
     public async Task<IActionResult> Delete(int? id)
     {
         if (id is null) return NotFound();
@@ -222,6 +227,7 @@ public class ProjectsController : Controller
     }
 
     // POST: /Projects/Delete/5
+    [Authorize(Policy = Policies.CanDelete)]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)

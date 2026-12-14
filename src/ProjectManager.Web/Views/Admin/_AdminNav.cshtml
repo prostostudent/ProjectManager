@@ -1,0 +1,14 @@
+@{
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+}
+<div class="page-header">
+    <h1><i class="bi bi-shield-lock text-danger"></i> Адмін-панель</h1>
+    <ul class="nav nav-pills">
+        <li class="nav-item">
+            <a class="nav-link @(action == "Roles" ? "" : "active")" asp-controller="Admin" asp-action="Index"><i class="bi bi-people"></i> Користувачі</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @(action == "Roles" ? "active" : "")" asp-controller="Admin" asp-action="Roles"><i class="bi bi-person-badge"></i> Ролі</a>
+        </li>
+    </ul>
+</div>

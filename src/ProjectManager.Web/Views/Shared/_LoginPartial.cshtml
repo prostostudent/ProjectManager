@@ -1,0 +1,38 @@
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> UserManager
+
+@if (User.Identity?.IsAuthenticated == true)
+{
+    var user = await UserManager.GetUserAsync(User);
+    var displayName = string.IsNullOrWhiteSpace(user?.FullName) ? User.Identity.Name : user!.FullName;
+
+    if (User.IsInRole(AppRoles.Admin))
+    {
+        <li class="nav-item">
+            <a class="nav-link" asp-controller="Admin" asp-action="Index"><i class="bi bi-shield-lock"></i> Адмін-панель</a>
+        </li>
+    }
+    <li class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-person-circle"></i> @displayName
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" asp-controller="Account" asp-action="Profile"><i class="bi bi-person"></i> Мій профіль</a></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="px-0">
+                    <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right"></i> Вийти</button>
+                </form>
+            </li>
+        </ul>
+    </li>
+}
+else
+{
+    <li class="nav-item">
+        <a class="nav-link" asp-controller="Account" asp-action="Login"><i class="bi bi-box-arrow-in-right"></i> Увійти</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" asp-controller="Account" asp-action="Register"><i class="bi bi-person-plus"></i> Реєстрація</a>
+    </li>
+}

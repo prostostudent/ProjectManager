@@ -1,3 +1,7 @@
 ﻿@{
     Layout = "_Layout";
+
+    // ЛР3: права поточного користувача для показу/приховування кнопок у представленнях.
+    ViewData["CanEdit"] = (await AuthorizationService.AuthorizeAsync(User, Policies.CanEdit)).Succeeded;
+    ViewData["CanDelete"] = (await AuthorizationService.AuthorizeAsync(User, Policies.CanDelete)).Succeeded;
 }

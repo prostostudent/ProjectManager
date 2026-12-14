@@ -1,0 +1,56 @@
+@model List<AdminRoleRow>
+@{
+    ViewData["Title"] = "Адмін-панель — ролі";
+}
+
+<partial name="_AdminNav" />
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead><tr><th>Роль</th><th>Користувачів</th><th>Тип</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <span class="badge @AppRoles.BadgeClass(r.Name)">@AppRoles.DisplayName(r.Name)</span>
+                                    <span class="small text-muted ms-1">@r.Name</span>
+                                </td>
+                                <td><a asp-action="Index" asp-route-role="@r.Name">@r.UsersCount</a></td>
+                                <td>@(r.IsSystem ? "системна" : "користувацька")</td>
+                                <td class="text-end">
+                                    @if (!r.IsSystem)
+                                    {
+                                        <form asp-action="DeleteRole" method="post" class="d-inline">
+                                            <input type="hidden" name="name" value="@r.Name" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-plus-lg"></i> Нова роль</div>
+            <div class="card-body">
+                <form asp-action="CreateRole" method="post" class="d-flex gap-2">
+                    <input name="name" class="form-control" placeholder="Назва ролі" required minlength="2" maxlength="50" />
+                    <button type="submit" class="btn btn-primary">Додати</button>
+                </form>
+                <p class="small text-muted mt-3 mb-0">
+                    <strong>Адміністратор</strong> має доступ до всього, зокрема до адмін-панелі.
+                    <strong>Менеджер</strong> може видаляти дані.
+                    <strong>Користувач</strong> може створювати й редагувати дані.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>

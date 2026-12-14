@@ -1,0 +1,120 @@
+@model AdminUsersViewModel
+@{
+    ViewData["Title"] = "Адмін-панель — користувачі";
+}
+
+<partial name="_AdminNav" />
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card h-100"><div class="card-body">
+            <div class="text-muted small">Усього користувачів</div>
+            <div class="stat-value">@Model.TotalUsers</div>
+        </div></div>
+    </div>
+    @foreach (var (role, count) in Model.RoleCounts.OrderBy(r => Array.IndexOf(AppRoles.All, r.Key) is var i && i < 0 ? 99 : i))
+    {
+        <div class="col-6 col-lg-2">
+            <a asp-action="Index" asp-route-role="@role" class="text-decoration-none text-reset">
+                <div class="card stat-card h-100"><div class="card-body">
+                    <div class="small"><span class="badge @AppRoles.BadgeClass(role)">@AppRoles.DisplayName(role)</span></div>
+                    <div class="stat-value">@count</div>
+                </div></div>
+            </a>
+        </div>
+    }
+    <div class="col-6 col-lg-2">
+        <div class="card stat-card h-100"><div class="card-body">
+            <div class="text-muted small">Заблоковані</div>
+            <div class="stat-value text-danger">@Model.LockedUsers</div>
+        </div></div>
+    </div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 justify-content-between mb-3">
+    <form method="get" class="d-flex gap-2 flex-grow-1" style="max-width: 640px">
+        <input type="search" name="search" value="@Model.Search" class="form-control" placeholder="Пошук за ім'ям або email" />
+        <select name="role" class="form-select" style="max-width: 200px">
+            <option value="">Усі ролі</option>
+            @foreach (var role in Model.RoleCounts.Keys)
+            {
+                <option value="@role" selected="@(Model.Role == role)">@AppRoles.DisplayName(role)</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search"></i></button>
+        <a asp-action="Index" class="btn btn-outline-secondary" title="Скинути"><i class="bi bi-x-lg"></i></a>
+    </form>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-person-plus"></i> Новий користувач</a>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Користувач</th>
+                    <th>Ролі</th>
+                    <th>Зареєстровано</th>
+                    <th>Статус</th>
+                    <th class="text-end">Дії</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model.Users)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">
+                                @u.FullName
+                                @if (u.IsCurrentUser)
+                                {
+                                    <span class="badge text-bg-light border ms-1">це ви</span>
+                                }
+                            </div>
+                            <div class="small text-muted">@u.Email</div>
+                        </td>
+                        <td>
+                            @foreach (var role in u.Roles)
+                            {
+                                <span class="badge @AppRoles.BadgeClass(role)">@AppRoles.DisplayName(role)</span>
+                            }
+                            @if (!u.Roles.Any())
+                            {
+                                <span class="text-muted small">—</span>
+                            }
+                        </td>
+                        <td class="small">@u.RegisteredAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>
+                            @if (u.IsLockedOut)
+                            {
+                                <span class="badge text-bg-danger"><i class="bi bi-lock"></i> заблокований</span>
+                            }
+                            else
+                            {
+                                <span class="badge text-bg-success"><i class="bi bi-check"></i> активний</span>
+                            }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn-sm btn-outline-primary" title="Редагувати"><i class="bi bi-pencil"></i></a>
+                            <a asp-action="ResetPassword" asp-route-id="@u.Id" class="btn btn-sm btn-outline-secondary" title="Змінити пароль"><i class="bi bi-key"></i></a>
+                            @if (!u.IsCurrentUser)
+                            {
+                                <form asp-action="ToggleLock" asp-route-id="@u.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm @(u.IsLockedOut ? "btn-outline-success" : "btn-outline-warning")"
+                                            title="@(u.IsLockedOut ? "Розблокувати" : "Заблокувати")">
+                                        <i class="bi @(u.IsLockedOut ? "bi-unlock" : "bi-lock")"></i>
+                                    </button>
+                                </form>
+                                <a asp-action="Delete" asp-route-id="@u.Id" class="btn btn-sm btn-outline-danger" title="Видалити"><i class="bi bi-trash"></i></a>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Users.Any())
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-4">Користувачів не знайдено.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

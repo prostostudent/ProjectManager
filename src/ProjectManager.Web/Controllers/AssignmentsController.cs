@@ -1,7 +1,9 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using ProjectManager.Web.Data;
+using ProjectManager.Web.Infrastructure;
 using ProjectManager.Web.Models;
 using ProjectManager.Web.ViewModels;
 
@@ -11,6 +13,7 @@ namespace ProjectManager.Web.Controllers;
 /// Призначення співробітників до проєктів (CRUD для проміжної сутності зв'язку багато-до-багатьох).
 /// Запис ідентифікується парою (employeeId, projectId).
 /// </summary>
+[Authorize(Policy = Policies.CanEdit)] // ЛР3: вносити та редагувати дані можуть лише автентифіковані користувачі
 public class AssignmentsController : Controller
 {
     private readonly AppDbContext _context;
@@ -21,6 +24,7 @@ public class AssignmentsController : Controller
     }
 
     // GET: /Assignments?projectId=..&employeeId=..
+    [AllowAnonymous]
     public async Task<IActionResult> Index(int? projectId, int? employeeId)
     {
         var query = _context.ProjectAssignments
@@ -114,6 +118,7 @@ public class AssignmentsController : Controller
     }
 
     // GET: /Assignments/Delete?employeeId=1&projectId=2
+    [Authorize(Policy = Policies.CanDelete)]
     public async Task<IActionResult> Delete(int employeeId, int projectId, string? returnUrl)
     {
         var assignment = await FindAsync(employeeId, projectId);
@@ -124,6 +129,7 @@ public class AssignmentsController : Controller
     }
 
     // POST: /Assignments/Delete
+    [Authorize(Policy = Policies.CanDelete)]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int employeeId, int projectId, string? returnUrl)

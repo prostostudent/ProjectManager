@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using ProjectManager.Web.Models;
 
@@ -6,8 +7,10 @@ namespace ProjectManager.Web.Data;
 /// <summary>
 /// Контекст БД інформаційної системи «Менеджер проєктів».
 /// Employee (1) ──&lt; ProjectAssignment &gt;── (1) Project  — зв'язок багато-до-багатьох.
+/// ЛР3: успадковується від IdentityDbContext — у тій самій БД зберігаються таблиці AspNetUsers,
+/// AspNetRoles, AspNetUserRoles, AspNetUserClaims тощо.
 /// </summary>
-public class AppDbContext : DbContext
+public class AppDbContext : IdentityDbContext<ApplicationUser>
 {
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     {
@@ -19,7 +22,12 @@ public class AppDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        base.OnModelCreating(modelBuilder);
+        base.OnModelCreating(modelBuilder); // конфігурація таблиць Identity
+
+        modelBuilder.Entity<ApplicationUser>(u =>
+        {
+            u.Property(x => x.FullName).HasMaxLength(100);
+        });
 
         modelBuilder.Entity<Employee>(e =>
         {

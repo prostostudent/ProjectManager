@@ -3,6 +3,8 @@
     ViewData["Title"] = Model.FullName;
     var activeLoad = Model.Assignments.Where(a => a.Project!.Status == ProjectStatus.InProgress).Sum(a => a.AllocationPercent);
     var returnUrl = Url.Action("Details", new { id = Model.Id });
+    var canEdit = ViewData["CanEdit"] is true;
+    var canDelete = ViewData["CanDelete"] is true;
 }
 
 <div class="page-header">
@@ -18,8 +20,14 @@
         }
     </div>
     <div class="d-flex gap-2">
-        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary"><i class="bi bi-pencil"></i> Редагувати</a>
-        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger"><i class="bi bi-trash"></i> Видалити</a>
+        @if (canEdit)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary"><i class="bi bi-pencil"></i> Редагувати</a>
+        }
+        @if (canDelete)
+        {
+            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger"><i class="bi bi-trash"></i> Видалити</a>
+        }
         <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> До списку</a>
     </div>
 </div>
@@ -51,7 +59,7 @@
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <span><i class="bi bi-folder2-open"></i> Проєкти співробітника (@Model.Assignments.Count)</span>
-                @if (Model.IsActive)
+                @if (Model.IsActive && canEdit)
                 {
                     <a asp-controller="Assignments" asp-action="Create" asp-route-employeeId="@Model.Id" asp-route-returnUrl="@returnUrl"
                        class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg"></i> Призначити до проєкту</a>
@@ -72,10 +80,16 @@
                                 <td>@a.AssignedDate.ToString("dd.MM.yyyy")</td>
                                 <td>@a.AllocationPercent</td>
                                 <td class="text-end text-nowrap">
-                                    <a asp-controller="Assignments" asp-action="Edit" asp-route-employeeId="@a.EmployeeId" asp-route-projectId="@a.ProjectId"
-                                       asp-route-returnUrl="@returnUrl" class="btn btn-sm btn-outline-primary" title="Змінити"><i class="bi bi-pencil"></i></a>
-                                    <a asp-controller="Assignments" asp-action="Delete" asp-route-employeeId="@a.EmployeeId" asp-route-projectId="@a.ProjectId"
-                                       asp-route-returnUrl="@returnUrl" class="btn btn-sm btn-outline-danger" title="Зняти з проєкту"><i class="bi bi-x-lg"></i></a>
+                                    @if (canEdit)
+                                    {
+                                        <a asp-controller="Assignments" asp-action="Edit" asp-route-employeeId="@a.EmployeeId" asp-route-projectId="@a.ProjectId"
+                                           asp-route-returnUrl="@returnUrl" class="btn btn-sm btn-outline-primary" title="Змінити"><i class="bi bi-pencil"></i></a>
+                                    }
+                                    @if (canDelete)
+                                    {
+                                        <a asp-controller="Assignments" asp-action="Delete" asp-route-employeeId="@a.EmployeeId" asp-route-projectId="@a.ProjectId"
+                                           asp-route-returnUrl="@returnUrl" class="btn btn-sm btn-outline-danger" title="Зняти з проєкту"><i class="bi bi-x-lg"></i></a>
+                                    }
                                 </td>
                             </tr>
                         }

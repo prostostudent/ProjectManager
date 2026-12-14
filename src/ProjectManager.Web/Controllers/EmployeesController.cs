@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ProjectManager.Web.Data;
@@ -9,6 +10,7 @@ using ProjectManager.Web.ViewModels;
 namespace ProjectManager.Web.Controllers;
 
 /// <summary>CRUD-операції над співробітниками.</summary>
+[Authorize(Policy = Policies.CanEdit)] // ЛР3: вносити та редагувати дані можуть лише автентифіковані користувачі
 public class EmployeesController : Controller
 {
     private readonly AppDbContext _context;
@@ -21,6 +23,7 @@ public class EmployeesController : Controller
     }
 
     // GET: /Employees?search=..&department=..&active=..&sort=..
+    [AllowAnonymous]
     public async Task<IActionResult> Index(string? search, Department? department, bool? active, string? sort)
     {
         var query = _context.Employees
@@ -70,6 +73,7 @@ public class EmployeesController : Controller
     }
 
     // GET: /Employees/Details/5
+    [AllowAnonymous]
     public async Task<IActionResult> Details(int? id)
     {
         if (id is null) return NotFound();
@@ -225,6 +229,7 @@ public class EmployeesController : Controller
             $"Редагування: {employee.FullName}", Url.Action(nameof(Edit), new { id = employee.Id })!, isModified: true);
 
     // GET: /Employees/Delete/5
+    [Authorize(Policy = Policies.CanDelete)]
     public async Task<IActionResult> Delete(int? id)
     {
         if (id is null) return NotFound();
@@ -238,6 +243,7 @@ public class EmployeesController : Controller
     }
 
     // POST: /Employees/Delete/5
+    [Authorize(Policy = Policies.CanDelete)]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)

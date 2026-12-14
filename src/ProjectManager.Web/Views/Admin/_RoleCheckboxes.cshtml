@@ -1,0 +1,16 @@
+@model List<string>
+@{
+    var allRoles = ViewBag.AllRoles as List<string> ?? [];
+}
+<div class="d-flex flex-wrap gap-3">
+    @foreach (var role in allRoles)
+    {
+        var id = "role-" + role;
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="SelectedRoles" value="@role" id="@id" checked="@Model.Contains(role)" />
+            <label class="form-check-label" for="@id">
+                <span class="badge @AppRoles.BadgeClass(role)">@AppRoles.DisplayName(role)</span>
+            </label>
+        </div>
+    }
+</div>

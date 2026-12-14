@@ -1,14 +1,17 @@
-﻿@model DashboardViewModel
+@model DashboardViewModel
 @{
     ViewData["Title"] = "Огляд";
 }
 
 <div class="page-header">
     <h1><i class="bi bi-speedometer2 text-primary"></i> Огляд системи</h1>
+    @if (ViewData["CanEdit"] is true)
+    {
     <div class="d-flex gap-2">
         <a asp-controller="Projects" asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Новий проєкт</a>
         <a asp-controller="Employees" asp-action="Create" class="btn btn-outline-primary"><i class="bi bi-person-plus"></i> Новий співробітник</a>
     </div>
+    }
 </div>
 
 <div class="row g-3 mb-4">
