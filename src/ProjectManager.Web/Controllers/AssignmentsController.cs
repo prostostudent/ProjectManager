@@ -148,10 +148,11 @@ public class AssignmentsController : Controller
 
     private async Task ValidateReferencesAsync(ProjectAssignment a, bool isNew)
     {
-        if (!await _context.Employees.AnyAsync(e => e.Id == a.EmployeeId))
-            ModelState.AddModelError(nameof(a.EmployeeId), "Оберіть співробітника.");
-        if (!await _context.Projects.AnyAsync(p => p.Id == a.ProjectId))
-            ModelState.AddModelError(nameof(a.ProjectId), "Оберіть проєкт.");
+        // Атрибути [Range] уже перевірили, що щось обрано; тут перевіряємо, що запис справді існує в БД.
+        if (a.EmployeeId > 0 && !await _context.Employees.AnyAsync(e => e.Id == a.EmployeeId))
+            ModelState.AddModelError(nameof(a.EmployeeId), "Обраного співробітника не існує.");
+        if (a.ProjectId > 0 && !await _context.Projects.AnyAsync(p => p.Id == a.ProjectId))
+            ModelState.AddModelError(nameof(a.ProjectId), "Обраного проєкту не існує.");
 
         if (isNew && await _context.ProjectAssignments.AnyAsync(x => x.EmployeeId == a.EmployeeId && x.ProjectId == a.ProjectId))
             ModelState.AddModelError(string.Empty, "Цього співробітника вже призначено до обраного проєкту.");

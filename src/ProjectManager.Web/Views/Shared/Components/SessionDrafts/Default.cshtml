@@ -1,0 +1,23 @@
+@model IReadOnlyList<ProjectManager.Web.Services.DraftInfo>
+
+@if (Model.Count > 0)
+{
+    <li class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"
+           title="Незбережені дані форм, що тимчасово зберігаються в сесії">
+            <i class="bi bi-journal-text"></i> Чернетки <span class="badge rounded-pill text-bg-warning">@Model.Count</span>
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end">
+            <li><h6 class="dropdown-header">Незбережені чернетки (сесія)</h6></li>
+            @foreach (var d in Model)
+            {
+                <li>
+                    <a class="dropdown-item" href="@d.Url">
+                        @d.Title
+                        <div class="small text-muted">збережено о @d.SavedAt.ToString("HH:mm:ss")</div>
+                    </a>
+                </li>
+            }
+        </ul>
+    </li>
+}

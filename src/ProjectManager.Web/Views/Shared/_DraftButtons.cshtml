@@ -1,0 +1,22 @@
+@model DraftButtonsModel
+@*
+    ЛР2: кнопки форми.
+    • основна кнопка — запис у БД (звичайний submit з валідацією);
+    • «Зберегти чернетку» — formaction на SaveDraft (дані лише в сесію, без валідації);
+    • «Скасувати зміни / Очистити» — formaction на DiscardDraft (видалення чернетки з сесії).
+*@
+<div class="mt-4 d-flex flex-wrap gap-2 align-items-center">
+    <button type="submit" class="btn btn-primary">
+        <i class="bi bi-database-check"></i> @Model.SubmitText
+    </button>
+    <button type="submit" formaction="@Model.SaveDraftUrl" formnovalidate class="btn btn-outline-secondary"
+            title="Зберегти введені дані в сесії без запису в БД">
+        <i class="bi bi-journal-arrow-down"></i> Зберегти чернетку в сесії
+    </button>
+    <button type="submit" formaction="@Model.DiscardUrl" formnovalidate class="btn btn-outline-danger">
+        <i class="bi bi-x-circle"></i> @Model.DiscardText
+    </button>
+    <span class="small text-muted ms-auto" data-draft-status>
+        <i class="bi bi-cloud-check"></i> Автозбереження чернетки в сесію увімкнено
+    </span>
+</div>

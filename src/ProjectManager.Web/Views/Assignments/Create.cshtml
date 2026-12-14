@@ -11,21 +11,21 @@
 
 <div class="card">
     <div class="card-body">
-        <form asp-action="Create" method="post">
+        <form asp-action="Create" method="post" novalidate>
             <input type="hidden" name="returnUrl" value="@returnUrl" />
             <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
             <div class="row g-3">
                 <div class="col-md-6">
                     <label asp-for="ProjectId" class="form-label"></label>
                     <select asp-for="ProjectId" class="form-select" asp-items="ViewBag.Projects">
-                        <option value="">— оберіть проєкт —</option>
+                        <option value="0">— оберіть проєкт —</option>
                     </select>
                     <span asp-validation-for="ProjectId" class="text-danger"></span>
                 </div>
                 <div class="col-md-6">
                     <label asp-for="EmployeeId" class="form-label"></label>
                     <select asp-for="EmployeeId" class="form-select" asp-items="ViewBag.Employees">
-                        <option value="">— оберіть співробітника —</option>
+                        <option value="0">— оберіть співробітника —</option>
                     </select>
                     <span asp-validation-for="EmployeeId" class="text-danger"></span>
                 </div>
@@ -38,3 +38,9 @@
         </form>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/validation-adapters.js" asp-append-version="true"></script>
+}
+

@@ -36,6 +36,9 @@
                             <a class="nav-link" asp-controller="Assignments" asp-action="Index"><i class="bi bi-diagram-3"></i> Призначення</a>
                         </li>
                     </ul>
+                    <ul class="navbar-nav">
+                        @await Component.InvokeAsync("SessionDrafts")
+                    </ul>
                 </div>
             </div>
         </nav>

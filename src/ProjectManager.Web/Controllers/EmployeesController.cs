@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using ProjectManager.Web.Data;
 using ProjectManager.Web.Infrastructure;
 using ProjectManager.Web.Models;
+using ProjectManager.Web.Services;
 using ProjectManager.Web.ViewModels;
 
 namespace ProjectManager.Web.Controllers;
@@ -11,10 +12,12 @@ namespace ProjectManager.Web.Controllers;
 public class EmployeesController : Controller
 {
     private readonly AppDbContext _context;
+    private readonly IFormDraftService _drafts;
 
-    public EmployeesController(AppDbContext context)
+    public EmployeesController(AppDbContext context, IFormDraftService drafts)
     {
         _context = context;
+        _drafts = drafts;
     }
 
     // GET: /Employees?search=..&department=..&active=..&sort=..
@@ -80,12 +83,15 @@ public class EmployeesController : Controller
     }
 
     // GET: /Employees/Create
+    // ЛР2: якщо користувач уже почав заповнювати форму, дані відновлюються з сесії.
     public IActionResult Create()
     {
-        return View(new Employee());
+        var draft = _drafts.Get<Employee>(DraftKeys.EmployeeCreate);
+        ViewBag.DraftSavedAt = draft?.SavedAt;
+        return View(draft?.Data ?? new Employee());
     }
 
-    // POST: /Employees/Create
+    // POST: /Employees/Create — запис у БД лише після натискання кнопки «Створити».
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
@@ -94,25 +100,44 @@ public class EmployeesController : Controller
         await ValidateUniqueEmailAsync(employee);
 
         if (!ModelState.IsValid)
+        {
+            // Невалідні дані не губляться: зберігаємо їх у сесії до виправлення.
+            SaveCreateDraft(employee);
+            ViewBag.DraftSavedAt = DateTime.Now;
             return View(employee);
+        }
 
         _context.Employees.Add(employee);
         await _context.SaveChangesAsync();
+        _drafts.Remove(DraftKeys.EmployeeCreate); // очищення сесії після запису
 
         TempData["Success"] = $"Співробітника «{employee.FullName}» додано.";
         return RedirectToAction(nameof(Details), new { id = employee.Id });
     }
 
     // GET: /Employees/Edit/5
+    // ЛР2: дані, отримані з БД для редагування, зберігаються в сесії; поки користувач не натисне
+    // «Записати в БД», усі зміни живуть лише в сесії (і відновлюються після повернення на сторінку).
     public async Task<IActionResult> Edit(int? id)
     {
         if (id is null) return NotFound();
 
-        var employee = await _context.Employees.FindAsync(id);
-        return employee is null ? NotFound() : View(employee);
+        var key = DraftKeys.EmployeeEdit(id.Value);
+        var draft = _drafts.Get<Employee>(key);
+        if (draft is { IsModified: true })
+        {
+            ViewBag.DraftSavedAt = draft.SavedAt;
+            return View(draft.Data);
+        }
+
+        var employee = await _context.Employees.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id);
+        if (employee is null) return NotFound();
+
+        _drafts.Save(key, employee, $"Редагування: {employee.FullName}", Url.Action(nameof(Edit), new { id })!, isModified: false);
+        return View(employee);
     }
 
-    // POST: /Employees/Edit/5
+    // POST: /Employees/Edit/5 — кнопка «Записати в БД».
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id,
@@ -123,17 +148,81 @@ public class EmployeesController : Controller
         await ValidateUniqueEmailAsync(employee);
 
         if (!ModelState.IsValid)
+        {
+            SaveEditDraft(employee);
+            ViewBag.DraftSavedAt = DateTime.Now;
             return View(employee);
+        }
 
         var entity = await _context.Employees.FindAsync(id);
         if (entity is null) return NotFound();
 
         _context.Entry(entity).CurrentValues.SetValues(employee);
         await _context.SaveChangesAsync();
+        _drafts.Remove(DraftKeys.EmployeeEdit(id)); // очищення сесії після запису
 
-        TempData["Success"] = $"Дані співробітника «{entity.FullName}» оновлено.";
+        TempData["Success"] = $"Дані співробітника «{entity.FullName}» записано в БД.";
         return RedirectToAction(nameof(Details), new { id });
     }
+
+    // POST: /Employees/SaveDraft/5 — збереження введених даних у сесії (кнопка або автозбереження через fetch).
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult SaveDraft(int? id,
+        [Bind("Id,FirstName,LastName,Email,Phone,Position,Department,HireDate,IsActive")] Employee employee)
+    {
+        if (id is > 0)
+        {
+            employee.Id = id.Value;
+            SaveEditDraft(employee);
+        }
+        else
+        {
+            SaveCreateDraft(employee);
+        }
+
+        if (Request.Headers.XRequestedWith == "XMLHttpRequest")
+            return Json(new { saved = true, savedAt = DateTime.Now.ToString("HH:mm:ss") });
+
+        TempData["Success"] = "Чернетку збережено в сесії. Дані ще не записано в БД.";
+        return id is > 0 ? RedirectToAction(nameof(Edit), new { id }) : RedirectToAction(nameof(Create));
+    }
+
+    // POST: /Employees/DiscardDraft/5 — скасування змін (видалення чернетки із сесії).
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult DiscardDraft(int? id)
+    {
+        if (id is > 0)
+        {
+            _drafts.Remove(DraftKeys.EmployeeEdit(id.Value));
+            TempData["Success"] = "Незбережені зміни скасовано.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        _drafts.Remove(DraftKeys.EmployeeCreate);
+        TempData["Success"] = "Чернетку очищено.";
+        return RedirectToAction(nameof(Create));
+    }
+
+    // GET: /Employees/VerifyEmail — віддалена (Remote) перевірка унікальності email з клієнта.
+    [AcceptVerbs("GET", "POST")]
+    public async Task<IActionResult> VerifyEmail(string email, int? id)
+    {
+        if (string.IsNullOrWhiteSpace(email)) return Json(true);
+
+        var normalized = email.Trim();
+        var currentId = id ?? 0;
+        var exists = await _context.Employees.AnyAsync(e => e.Email == normalized && e.Id != currentId);
+        return Json(!exists ? true : "Співробітник з таким email вже існує.");
+    }
+
+    private void SaveCreateDraft(Employee employee) =>
+        _drafts.Save(DraftKeys.EmployeeCreate, employee, "Новий співробітник", Url.Action(nameof(Create))!, isModified: true);
+
+    private void SaveEditDraft(Employee employee) =>
+        _drafts.Save(DraftKeys.EmployeeEdit(employee.Id), employee,
+            $"Редагування: {employee.FullName}", Url.Action(nameof(Edit), new { id = employee.Id })!, isModified: true);
 
     // GET: /Employees/Delete/5
     public async Task<IActionResult> Delete(int? id)
@@ -158,6 +247,7 @@ public class EmployeesController : Controller
         {
             _context.Employees.Remove(employee); // призначення видаляються каскадно
             await _context.SaveChangesAsync();
+            _drafts.Remove(DraftKeys.EmployeeEdit(id));
             TempData["Success"] = $"Співробітника «{employee.FullName}» видалено.";
         }
 

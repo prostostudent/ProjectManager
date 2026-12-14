@@ -8,14 +8,22 @@
     <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> До списку</a>
 </div>
 
+@if (ViewBag.DraftSavedAt is DateTime savedAt)
+{
+    <partial name="_DraftBanner" model="savedAt" />
+}
+
 <div class="card">
     <div class="card-body">
-        <form asp-action="Create" method="post">
+        <form asp-action="Create" method="post" data-draft-url="@Url.Action("SaveDraft")" novalidate>
             <partial name="_EmployeeForm" model="Model" />
-            <div class="mt-4 d-flex gap-2">
-                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Створити</button>
-                <a asp-action="Index" class="btn btn-outline-secondary">Скасувати</a>
-            </div>
+            <partial name="_DraftButtons" model="@(new DraftButtonsModel("Створити (записати в БД)", Url.Action("SaveDraft")!, Url.Action("DiscardDraft")!, "Очистити форму"))" />
         </form>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/validation-adapters.js" asp-append-version="true"></script>
+    <script src="~/js/draft-autosave.js" asp-append-version="true"></script>
+}

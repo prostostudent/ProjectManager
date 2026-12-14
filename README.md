@@ -6,6 +6,7 @@
 | ЛР | Тема | Де в репозиторії | Опис |
 |----|------|------------------|------|
 | 1 | ASP.NET Core MVC, EF Core, CRUD | `src/ProjectManager.Web` | [docs/LR1.md](docs/LR1.md) |
+| 2 | Сесії, валідація моделей | `src/ProjectManager.Web` | [docs/LR2.md](docs/LR2.md) |
 
 ## Вимоги
 

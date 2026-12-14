@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using ProjectManager.Web.Data;
 using ProjectManager.Web.Infrastructure;
 using ProjectManager.Web.Models;
+using ProjectManager.Web.Services;
 using ProjectManager.Web.ViewModels;
 
 namespace ProjectManager.Web.Controllers;
@@ -12,10 +13,12 @@ namespace ProjectManager.Web.Controllers;
 public class ProjectsController : Controller
 {
     private readonly AppDbContext _context;
+    private readonly IFormDraftService _drafts;
 
-    public ProjectsController(AppDbContext context)
+    public ProjectsController(AppDbContext context, IFormDraftService drafts)
     {
         _context = context;
+        _drafts = drafts;
     }
 
     // GET: /Projects?search=..&status=..&priority=..&sort=..
@@ -83,38 +86,56 @@ public class ProjectsController : Controller
         return View(project);
     }
 
-    // GET: /Projects/Create
+    // GET: /Projects/Create — ЛР2: відновлення введених раніше даних із сесії.
     public IActionResult Create()
     {
-        return View(new Project());
+        var draft = _drafts.Get<Project>(DraftKeys.ProjectCreate);
+        ViewBag.DraftSavedAt = draft?.SavedAt;
+        return View(draft?.Data ?? new Project());
     }
 
-    // POST: /Projects/Create
+    // POST: /Projects/Create — запис у БД лише після натискання кнопки «Створити».
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
         [Bind("Name,Description,StartDate,EndDate,Status,Priority,Budget")] Project project)
     {
         if (!ModelState.IsValid)
+        {
+            SaveCreateDraft(project);
+            ViewBag.DraftSavedAt = DateTime.Now;
             return View(project);
+        }
 
         _context.Projects.Add(project);
         await _context.SaveChangesAsync();
+        _drafts.Remove(DraftKeys.ProjectCreate); // очищення сесії після запису
 
         TempData["Success"] = $"Проєкт «{project.Name}» створено.";
         return RedirectToAction(nameof(Details), new { id = project.Id });
     }
 
-    // GET: /Projects/Edit/5
+    // GET: /Projects/Edit/5 — дані з БД кладуться в сесію; змінена чернетка має пріоритет над БД.
     public async Task<IActionResult> Edit(int? id)
     {
         if (id is null) return NotFound();
 
-        var project = await _context.Projects.FindAsync(id);
-        return project is null ? NotFound() : View(project);
+        var key = DraftKeys.ProjectEdit(id.Value);
+        var draft = _drafts.Get<Project>(key);
+        if (draft is { IsModified: true })
+        {
+            ViewBag.DraftSavedAt = draft.SavedAt;
+            return View(draft.Data);
+        }
+
+        var project = await _context.Projects.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
+        if (project is null) return NotFound();
+
+        _drafts.Save(key, project, $"Редагування: {project.Name}", Url.Action(nameof(Edit), new { id })!, isModified: false);
+        return View(project);
     }
 
-    // POST: /Projects/Edit/5
+    // POST: /Projects/Edit/5 — кнопка «Записати в БД».
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id,
@@ -123,17 +144,69 @@ public class ProjectsController : Controller
         if (id != project.Id) return NotFound();
 
         if (!ModelState.IsValid)
+        {
+            SaveEditDraft(project);
+            ViewBag.DraftSavedAt = DateTime.Now;
             return View(project);
+        }
 
         var entity = await _context.Projects.FindAsync(id);
         if (entity is null) return NotFound();
 
         _context.Entry(entity).CurrentValues.SetValues(project);
         await _context.SaveChangesAsync();
+        _drafts.Remove(DraftKeys.ProjectEdit(id)); // очищення сесії після запису
 
-        TempData["Success"] = $"Проєкт «{entity.Name}» оновлено.";
+        TempData["Success"] = $"Проєкт «{entity.Name}» записано в БД.";
         return RedirectToAction(nameof(Details), new { id });
     }
+
+    // POST: /Projects/SaveDraft/5 — збереження введених даних у сесії (кнопка або автозбереження).
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult SaveDraft(int? id,
+        [Bind("Id,Name,Description,StartDate,EndDate,Status,Priority,Budget")] Project project)
+    {
+        if (id is > 0)
+        {
+            project.Id = id.Value;
+            SaveEditDraft(project);
+        }
+        else
+        {
+            SaveCreateDraft(project);
+        }
+
+        if (Request.Headers.XRequestedWith == "XMLHttpRequest")
+            return Json(new { saved = true, savedAt = DateTime.Now.ToString("HH:mm:ss") });
+
+        TempData["Success"] = "Чернетку збережено в сесії. Дані ще не записано в БД.";
+        return id is > 0 ? RedirectToAction(nameof(Edit), new { id }) : RedirectToAction(nameof(Create));
+    }
+
+    // POST: /Projects/DiscardDraft/5 — скасування змін.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult DiscardDraft(int? id)
+    {
+        if (id is > 0)
+        {
+            _drafts.Remove(DraftKeys.ProjectEdit(id.Value));
+            TempData["Success"] = "Незбережені зміни скасовано.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        _drafts.Remove(DraftKeys.ProjectCreate);
+        TempData["Success"] = "Чернетку очищено.";
+        return RedirectToAction(nameof(Create));
+    }
+
+    private void SaveCreateDraft(Project project) =>
+        _drafts.Save(DraftKeys.ProjectCreate, project, "Новий проєкт", Url.Action(nameof(Create))!, isModified: true);
+
+    private void SaveEditDraft(Project project) =>
+        _drafts.Save(DraftKeys.ProjectEdit(project.Id), project,
+            $"Редагування: {project.Name}", Url.Action(nameof(Edit), new { id = project.Id })!, isModified: true);
 
     // GET: /Projects/Delete/5
     public async Task<IActionResult> Delete(int? id)
@@ -158,6 +231,7 @@ public class ProjectsController : Controller
         {
             _context.Projects.Remove(project); // призначення видаляються каскадно
             await _context.SaveChangesAsync();
+            _drafts.Remove(DraftKeys.ProjectEdit(id));
             TempData["Success"] = $"Проєкт «{project.Name}» видалено.";
         }
 

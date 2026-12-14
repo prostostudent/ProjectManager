@@ -16,7 +16,7 @@
             <i class="bi bi-arrow-right mx-2"></i>
             <i class="bi bi-folder2"></i> <strong>@Model.Project?.Name</strong>
         </p>
-        <form asp-action="Edit" method="post">
+        <form asp-action="Edit" method="post" novalidate>
             <input type="hidden" asp-for="EmployeeId" />
             <input type="hidden" asp-for="ProjectId" />
             <input type="hidden" name="returnUrl" value="@returnUrl" />
@@ -31,3 +31,9 @@
         </form>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/validation-adapters.js" asp-append-version="true"></script>
+}
+
