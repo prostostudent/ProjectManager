@@ -48,3 +48,20 @@ powershell -ExecutionPolicy Bypass -File .\run-microservices.ps1
 * адміністратор (`SeedAdmin`): `admin@pm.local` / `Admin123!`;
 * співробітники для перевірки чатів (`DemoUsers`): `olena.kovalenko@pm.local`, `andrii.shevchuk@pm.local`,
   `maria.bondarenko@pm.local`, `taras.lysenko@pm.local`, пароль `Demo123!`.
+
+## Розгортання на Render
+
+MVC-застосунок (ЛР1–4) розгортається як Docker-контейнер: `Dockerfile` у корені репозиторію.
+Render не має окремого середовища .NET, тому в налаштуваннях вебсервісу треба обрати мову **Docker**.
+
+1. Render → **New → Web Service** → репозиторій `prostostudent/ProjectManager`, гілка `main`.
+2. **Language: Docker**. Root Directory — порожньо, Dockerfile Path — `./Dockerfile`.
+3. Instance Type — **Free**.
+4. **Environment Variables** — власні паролі замість демонстраційних, бо репозиторій публічний:
+   `SeedAdmin__Password` і `DemoUsers__Password`. Вимоги до пароля: щонайменше 6 символів,
+   велика й мала літери та цифра.
+5. **Deploy Web Service**. Сайт буде доступний за адресою `https://<назва>.onrender.com`.
+
+Файлова система на Render тимчасова. Після кожного розгортання, перезапуску чи «засинання»
+безкоштовного сервісу (через 15 хв без запитів) БД SQLite створюється наново з демонстраційними даними.
+Перший запит після «засинання» обробляється до хвилини.
