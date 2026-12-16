@@ -50,3 +50,5 @@ powershell -ExecutionPolicy Bypass -File .\run-microservices.ps1
   `maria.bondarenko@pm.local`, `taras.lysenko@pm.local`, пароль `Demo123!`.
 
 ## Розгортання на Render
+ Розгорнутий сервіс за посиланням: https://projectmanager-us11.onrender.com
+ 
